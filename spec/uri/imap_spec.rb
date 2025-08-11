@@ -92,14 +92,13 @@ RSpec.describe URI::IMAP do
 
     [
       # local
-      sample("imap://localhost", 25),
-      sample("imap://127.0.0.1", 25),
+      sample("imap://localhost", 143),
       sample("imap://127.0.0.1:1025", 1025),
 
       # (non-)imaps
-      sample("imap://foo", 587),
+      sample("imap://foo", 143),
       sample("imap://foo:123", 123),
-      sample("imaps://foo", 465),
+      sample("imaps://foo", 993),
       sample("imaps://foo:123", 123)
     ].each do |*args|
       include_examples "port of uri", *args
@@ -159,21 +158,8 @@ RSpec.describe URI::IMAP do
           user: "user@gmail.com",
           password: "pass/"
         }),
-
-        # local defaults
-        sample("imap://localhost", {
-          port: 25,
-          starttls: false,
-          tls: false
-        }),
-        sample("imaps://foo#sender.org", {
-          port: 465,
-          starttls: false,
-          tls: true,
-          domain: "sender.org"
-        }),
         sample("imap://foo", {
-          port: 587,
+          port: 143,
           starttls: :always,
           tls: false
         })
@@ -183,66 +169,6 @@ RSpec.describe URI::IMAP do
 
       it "doesn't include userinfo when no auth" do
         expect(parse("imap+none://u:p@foo").to_h).to_not include(:user, :password)
-      end
-    end
-    describe "format: :action_mailer" do
-      shared_examples "hash of uri for action_mailer" do |uri, includes, meta|
-        describe uri.inspect, meta.inspect do
-          excluded_keys = includes.delete(:__excluding)
-          specify do
-            expect(parse(uri).to_h(format: :am)).to include(includes)
-          end
-          if excluded_keys&.any?
-            specify do
-              expect(parse(uri).to_h(format: :am).keys).to_not include(excluded_keys)
-            end
-          end
-
-          specify do
-            expect(parse(uri).to_h.values).to_not include(nil)
-          end
-        end
-      end
-
-      [
-        # decoded userinfo with correct key
-        sample("imaps+login://user%40gmail.com:pass%2F@foo", {
-          user_name: "user@gmail.com",
-          password: "pass/",
-          tls: true,
-          authentication: "login"
-        }),
-
-        # local defaults
-        sample("imap://localhost", {
-          port: 25,
-          __excluding: %i[tls enable_starttls enable_starttls_auto]
-        }),
-        sample("imaps://foo", {
-          port: 465,
-          tls: true,
-          __excluding: %i[enable_starttls enable_starttls_auto]
-        }),
-        sample("imaps://foo", {
-          port: 465,
-          tls: true,
-          __excluding: %i[enable_starttls enable_starttls_auto]
-        }),
-        sample("imap://foo", {
-          port: 587,
-          enable_starttls: true,
-          __excluding: %i[tls enable_starttls_auto]
-        }),
-        # timeout settings
-        sample("imap://foo?read_timeout=&open_timeout=", {
-          __excluding: %i[read_timeout open_timeout]
-        }),
-        sample("imap://foo?read_timeout=1&open_timeout=2", {
-          read_timeout: 1,
-          open_timeout: 2
-        })
-      ].each do |*args|
-        include_examples "hash of uri for action_mailer", *args
       end
     end
   end
